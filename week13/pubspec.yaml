@@ -1,0 +1,24 @@
+name: week13_ci_cd
+description: "Praktikum Minggu 13 - CI/CD dan Otomatisasi Pipeline Flutter dengan GitHub Actions"
+publish_to: 'none'
+
+# Semantic Versioning: MAJOR.MINOR.PATCH+BUILD_NUMBER
+version: 1.1.0+2
+
+environment:
+  sdk: ^3.13.5
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.8
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  integration_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
