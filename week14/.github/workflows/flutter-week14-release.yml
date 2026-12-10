@@ -1,0 +1,109 @@
+name: Flutter Release Candidate (Week 14)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '**'
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      channel:
+        description: 'Kanal distribusi (internal/closed)'
+        required: true
+        default: 'internal'
+        type: choice
+        options: [internal, closed]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality-gates:
+    name: Quality gates
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: dart format --output=none --set-exit-if-changed .
+      - run: flutter analyze --fatal-infos
+      - run: flutter test --coverage
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coverage-week14
+          path: coverage/lcov.info
+          if-no-files-found: warn
+          retention-days: 7
+
+  release-candidate:
+    name: Build signed AAB
+    needs: quality-gates
+    runs-on: ubuntu-latest
+    # Signing material hanya diinjeksikan pada environment rilis yang
+    # terproteksi; pull request dari fork tidak mendapat secrets.
+    environment: beta
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Restore release keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::warning::Secrets signing tidak tersedia; memakai debug key untuk verifikasi build."
+            exit 0
+          fi
+          echo "$KEYSTORE_BASE64" | base64 --decode > android/beta-release.jks
+          cat > android/key.properties <<EOF
+          storePassword=$KEYSTORE_PASSWORD
+          keyPassword=$KEY_PASSWORD
+          keyAlias=$KEY_ALIAS
+          storeFile=beta-release.jks
+          EOF
+
+      - name: Restore Firebase config (opsional)
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -z "$GOOGLE_SERVICES_JSON" ]; then
+            echo "::warning::google-services.json tidak tersedia; telemetry Firebase tidak aktif pada build ini."
+            exit 0
+          fi
+          echo "$GOOGLE_SERVICES_JSON" > android/app/google-services.json
+
+      - name: Run release candidate gates
+        env:
+          CHANNEL: ${{ github.event.inputs.channel || 'internal' }}
+        run: dart run tool/release_candidate.dart --channel "$CHANNEL"
+
+      - name: Upload AAB and evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: week14-release-candidate
+          path: |
+            build/app/outputs/bundle/release/app-release.aab
+            docs/release-evidence/*.json
+            docs/release-evidence/*.log
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Clean signing material
+        if: always()
+        run: rm -f android/key.properties android/beta-release.jks
