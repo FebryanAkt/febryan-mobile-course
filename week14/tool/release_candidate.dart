@@ -20,7 +20,10 @@ Future<void> main(List<String> args) async {
   final version = _readVersion();
   final commit = await _git(['rev-parse', '--short', 'HEAD']);
   final fullCommit = await _git(['rev-parse', 'HEAD']);
-  final dirty = (await _git(['status', '--porcelain'])).isNotEmpty;
+  // Batasi pemeriksaan pada direktori proyek week14 agar perubahan/pekerjaan
+  // lain di repository (misalnya folder minggu berikutnya) tidak dianggap
+  // bagian dari kandidat rilis ini.
+  final dirty = (await _git(['status', '--porcelain', '--', '.'])).isNotEmpty;
 
   stdout.writeln('Kandidat rilis $version (commit $commit, kanal $channel)');
   stdout.writeln('Working tree bersih: ${!dirty}');
