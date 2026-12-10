@@ -161,12 +161,14 @@ Future<void> _runGate(
   String name,
   List<String> command,
 ) async {
-  stdout.writeln('→ $name');
+  stdout.writeln('-> $name');
   final stopwatch = Stopwatch()..start();
+  // runInShell diperlukan di Windows agar `flutter`/`dart` (.bat) dapat
+  // dijalankan; shell juga tersedia di runner Linux.
   final result = await Process.run(
     command.first,
     command.sublist(1),
-    runInShell: false,
+    runInShell: true,
   );
   stopwatch.stop();
 
