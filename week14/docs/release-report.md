@@ -3,7 +3,7 @@
 **Aplikasi:** `week14_monitoring` (Task Manager Beta)  
 **Kanal:** Internal testing (rencana)  
 **Versi / build:** `1.3.0+22` (`versionName` 1.3.0, `versionCode` 22)  
-**Commit kandidat:** `{{COMMIT}}`  
+**Commit kandidat:** `42ded7f`  
 **Tanggal pemeriksaan:** 10 Desember 2026  
 **Status keputusan:** **HOLD — kandidat layak secara teknis, tetapi perluasan distribusi ditahan** sampai akses distribusi, Firebase, dan perangkat uji tersedia.
 
@@ -22,13 +22,14 @@
 | Versi aplikasi | `1.3.0` |
 | Build number | `22` |
 | Kanal | `internal` |
-| Commit kandidat | `{{COMMIT}}` |
+| Commit kandidat | `42ded7f` (`42ded7f063e6c57482aacffe31fbf1711c712397`) |
 | Artefak | `build/app/outputs/bundle/release/app-release.aab` |
-| Ukuran AAB | {{AAB_BYTES}} bytes ({{AAB_MB}} MB) |
-| SHA-256 AAB | `{{AAB_SHA256}}` |
+| Ukuran AAB | `51.476.434` bytes (49,09 MB) |
+| SHA-256 AAB | `95930d4f6edf22fe3955eb14f4d3cee67b5d5a8389f7ca85d0b385ae055b8085` |
 | Signing | Release keystore lokal `android/beta-release.jks` (alias `beta`, RSA 2048, berlaku s.d. 2054), tidak di-commit |
 | Fingerprint sertifikat (SHA-256) | `72:0E:17:BB:1C:B5:59:F5:97:B8:B2:7D:4E:85:9C:A6:BD:D1:97:DC:AF:C2:10:05:A0:23:5B:A3:7D:AA:5C:3D` |
-| Bukti mesin | [`docs/release-evidence/{{EVIDENCE_FILE}}`](release-evidence/{{EVIDENCE_FILE}}) |
+| Bukti mesin | [`docs/release-evidence/rc-1.3.0+22-42ded7f.json`](release-evidence/rc-1.3.0+22-42ded7f.json) |
+| Log eksekusi | [`docs/release-evidence/rc-run.log`](release-evidence/rc-run.log) |
 
 Konfigurasi non-rahasia diinjeksikan melalui `--dart-define`: `APP_ENV=beta`,
 `APP_VERSION=1.3.0+22`, `RELEASE_CHANNEL=internal`, dan `GIT_COMMIT=<commit>`.
@@ -47,7 +48,14 @@ Seluruh gate dijalankan pada kandidat yang sama sebelum AAB dibangun:
 | Analisis statis | `flutter analyze --fatal-infos` | **No issues found** |
 | Unit & widget test | `flutter test --coverage` | **51/51 test lulus** |
 | Build release | `flutter build appbundle --release` | AAB bertanda tangan berhasil dibuat |
-| Signing | `jarsigner -verify` | `jar verified` |
+| Validasi bundle | `bundletool validate --bundle=...` | Bundle tervalidasi (exit 0) |
+| Metadata bundle | `bundletool dump manifest` | `versionCode=22`, `versionName=1.3.0`, package benar |
+| Signing | `jarsigner -verify` | `jar verified` (exit 0) |
+
+> `jarsigner` memberi peringatan self-signed certificate dan metadata internal AAB.
+> Hal ini normal untuk upload key yang belum terdaftar di Play App Signing; yang
+> penting adalah exit code `0` dan pesan `jar verified`. Certificate chain baru
+> menjadi valid setelah upload key didaftarkan di Play Console.
 
 Ringkasan coverage dari `coverage/lcov.info`: **453/554 baris (81,8%)**.
 

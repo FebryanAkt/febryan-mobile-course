@@ -1,8 +1,81 @@
 # Laporan Praktikum Minggu 14: Deployment dan Monitoring
 
+**Mata Kuliah:** Pemrograman Mobile  
+**Program Studi:** D4 Teknik Informatika — Jurusan Teknologi Informasi, Politeknik Negeri Malang  
+**Topik:** Kandidat rilis beta, Android App Bundle (AAB), distribusi internal, Firebase Crashlytics & Analytics, dan triage sinyal rilis  
+**Referensi Codelab:** [Minggu 14: Deployment dan Monitoring](https://jti-polinema.github.io/flutter-codelab/14-minggu-14-deployment-monitoring/index.html)  
+**Tanggal:** 10 Desember 2026
+
 ---
 
-## 1. Langkah pengerjaan dan bukti
+## 1. Ringkasan
+
+Pada praktikum Minggu 14, proyek Task Manager disiapkan sebagai **kandidat rilis beta**
+yang dapat ditelusuri dari commit sampai artefak:
+
+- Versi kandidat ditetapkan **`1.3.0+22`**; build number `22` dipakai untuk unggahan
+  kandidat beta ini dan wajib dinaikkan lagi pada unggahan berikutnya.
+- Dibuat **AAB release bertanda tangan** dengan release keystore lokal yang tidak
+  di-commit.
+- Seluruh quality gate dijalankan pada commit kandidat: format, analisis statis,
+  **51 unit/widget test**, build AAB, `bundletool`, dan `jarsigner`.
+- Ditambahkan **Firebase Crashlytics + Analytics** beserta katalog event non-sensitif,
+  sanitasi parameter, dan penyamaran PII.
+- Dibuat **halaman Telemetry Debug** untuk memverifikasi event/error dan redaksi pada
+  build beta.
+- Bukti lengkap dirangkum pada [`docs/release-report.md`](docs/release-report.md) dan
+  [`docs/release-evidence/`](docs/release-evidence/).
+
+**Status:** kandidat **lulus quality gate**, tetapi distribusi ke tester **ditahan**
+karena lingkungan tidak memiliki akses Play Console/Firebase maupun perangkat Android.
+Bagian [Keterbatasan](#8-keterbatasan-yang-dicatat-jujur) menjelaskan demonstrasi
+alternatifnya. Tidak ada dashboard atau distribusi yang dibuat-buat.
+
+| Item | Nilai |
+|---|---|
+| Commit kandidat | `42ded7f` |
+| Versi / build | `1.3.0+22` |
+| AAB | 51.476.434 bytes (49,09 MB) |
+| SHA-256 AAB | `95930d4f6edf22fe3955eb14f4d3cee67b5d5a8389f7ca85d0b385ae055b8085` |
+| Bukti mesin | [`rc-1.3.0+22-42ded7f.json`](docs/release-evidence/rc-1.3.0+22-42ded7f.json) |
+| Log gate | [`rc-run.log`](docs/release-evidence/rc-run.log) |
+
+---
+
+## 2. Alur kandidat rilis
+
+```text
+commit kandidat
+      │
+      ▼
+flutter pub get → dart format → flutter analyze → flutter test
+      │
+      ▼
+flutter build appbundle --release (signed)
+      │
+      ├── AAB + SHA-256 + commit  → docs/release-evidence/*.json
+      │
+      ▼
+Internal testing / Firebase App Distribution
+      │
+      ▼
+Crashlytics + Analytics → triage → lanjut / tahan rilis
+```
+
+Artefak yang dihasilkan:
+
+| Artefak | Lokasi |
+|---|---|
+| AAB release | `build/app/outputs/bundle/release/app-release.aab` |
+| Bukti gate + hash | `docs/release-evidence/rc-1.3.0+22-42ded7f.json` |
+| Log eksekusi | `docs/release-evidence/rc-run.log` |
+| Laporan rilis | `docs/release-report.md` |
+| Screenshot | `screenshots/` |
+| Workflow CI rilis | `.github/workflows/flutter-week14-release.yml` |
+
+---
+
+## 3. Langkah pengerjaan dan bukti
 
 ### Step 0 — Persiapan proyek dan versi beta
 
@@ -18,7 +91,8 @@
    `RELEASE_CHANNEL`, `GIT_COMMIT`, `API_BASE_URL`) yang diinjeksikan lewat
    `--dart-define`.
 4. Memastikan material signing (`android/key.properties`, `android/*.jks`) dan
-   `google-services.json` tidak masuk repository (lihat `android/.gitignore`).
+   `google-services.json` tidak masuk repository (lihat `android/.gitignore` dan
+   `.gitignore` root proyek).
 
 ![Step 0 — Persiapan proyek dan versi kandidat](screenshots/step1-project-setup.png)
 
@@ -77,10 +151,13 @@ dart run tool/release_candidate.dart --channel internal
 Hasil:
 
 - **AAB**: `build/app/outputs/bundle/release/app-release.aab`
-- **Ukuran**: {{AAB_BYTES}} bytes ({{AAB_MB}} MB)
-- **SHA-256**: `{{AAB_SHA256}}`
-- **Signing**: `jarsigner -verify` → `jar verified`
-- **Bukti**: `docs/release-evidence/{{EVIDENCE_FILE}}`
+- **Ukuran**: 51.476.434 bytes (49,09 MB)
+- **SHA-256**: `95930d4f6edf22fe3955eb14f4d3cee67b5d5a8389f7ca85d0b385ae055b8085`
+- **Manifest**: `bundletool dump manifest` → `versionCode=22`, `versionName=1.3.0`,
+  package `com.polinema.week14.week14_monitoring`
+- **Signing**: `jarsigner -verify` → `jar verified` (exit 0)
+- **Gate**: 5/5 lulus, working tree bersih
+- **Bukti**: `docs/release-evidence/rc-1.3.0+22-42ded7f.json`
 
 Skrip **tidak mengunggah** apa pun secara otomatis. Unggahan ke Play Console/Firebase
 tetap manual agar tidak ada bukti distribusi palsu.
@@ -177,8 +254,9 @@ mesin di [`docs/release-evidence/`](docs/release-evidence/).
 
 Ringkasan keputusan:
 
-- **Temuan:** 4 berkas belum terformat; judul AppBar terpotong; kartu terakhir
-  tertutup FAB. Semua sudah diperbaiki dan diverifikasi ulang.
+- **Temuan:** 4 berkas belum terformat; path keystore salah sehingga build release
+  gagal; judul AppBar terpotong; kartu terakhir tertutup FAB. Semua sudah diperbaiki
+  dan diverifikasi ulang.
 - **Dampak:** tidak ada bug kritis pada alur utama; kendala utama adalah belum adanya
   distribusi ke perangkat dan verifikasi dashboard.
 - **Keputusan:** **HOLD** perluasan distribusi sampai ada bukti instalasi, event
@@ -186,9 +264,11 @@ Ringkasan keputusan:
 - **Langkah berikutnya:** konfigurasi Firebase, unggah AAB ke Internal testing,
   jalankan integration test di perangkat, lalu pantau crash-free users/sessions.
 
+![Step 5 — Ringkasan bukti rilis](screenshots/step7-release-evidence.png)
+
 ---
 
-## 2. Pengujian
+## 4. Pengujian
 
 | Jenis | Berkas | Jumlah |
 |---|---|---:|
@@ -201,7 +281,7 @@ dijalankan karena tidak ada perangkat Android.
 
 ---
 
-## 3. Refleksi
+## 5. Refleksi
 
 ### 1. Bukti apa yang diperlukan sebelum memperluas distribusi beta?
 
@@ -227,3 +307,64 @@ privat, IP address, UUID perangkat, dan payload formulir bebas tidak boleh dikir
 Yang dikirim hanya nama event yang terdaftar serta parameter non-sensitif seperti
 `screen_name`, `rating`, `priority`, dan `app_env`.
 
+---
+
+## 6. Penggunaan AI
+
+| Item | Keterangan |
+|---|---|
+| Alat | Asisten coding AI (OpenCode) |
+| Penggunaan | Meninjau desain telemetry, sanitasi PII, gate rilis, dan menyusun laporan |
+| Konteks | Kode sumber, output `analyze`/`test`, struktur workflow, pesan error build |
+| Data sensitif | Tidak ada; password keystore tidak dibaca, log PII memakai data fiktif |
+| Verifikasi | Setiap saran diuji ulang dengan format, analyze, 51 test, build AAB, `jarsigner` |
+| Batasan | AI tidak diminta mengarang dashboard/distribusi; klaim tanpa bukti ditolak |
+
+---
+
+## 7. Cara menjalankan ulang
+
+```powershell
+cd week14
+
+# Quality gate
+flutter pub get
+dart format --output=none --set-exit-if-changed .
+flutter analyze --fatal-infos
+flutter test --coverage
+
+# Kandidat rilis (AAB + evidence)
+dart run tool/release_candidate.dart --channel internal
+
+# Screenshot UI (golden)
+flutter test tool/screenshots/app_screenshots_test.dart --update-goldens
+
+# Verifikasi AAB
+jarsigner -verify build/app/outputs/bundle/release/app-release.aab
+
+# Opsional: validasi bundle + metadata
+java -jar bundletool.jar validate --bundle=build/app/outputs/bundle/release/app-release.aab
+java -jar bundletool.jar dump manifest --bundle=build/app/outputs/bundle/release/app-release.aab `
+  --xpath="/manifest/@android:versionCode | /manifest/@android:versionName | /manifest/@package"
+```
+
+Untuk mengaktifkan Firebase:
+
+```powershell
+flutterfire configure
+flutter build appbundle --release
+```
+
+---
+
+## 8. Keterbatasan yang dicatat jujur
+
+1. **Tidak ada akses Play Console/Firebase App Distribution** — distribusi internal
+   belum dilakukan; hanya build AAB dan verifikasi lokal.
+2. **Tidak ada perangkat Android/emulator** — integration test belum dijalankan dan
+   tidak diklaim lulus.
+3. **Firebase runtime nonaktif** — `google-services.json` belum tersedia, sehingga
+   Crashlytics/Analytics belum mengirim data. Kode, katalog event, dan redaksi PII
+   sudah diverifikasi melalui test dan halaman debug lokal.
+4. **Screenshot UI** berasal dari render widget test pada kode kandidat, bukan dari
+   dashboard layanan. Tidak ada bukti dashboard yang difabrikasi.
