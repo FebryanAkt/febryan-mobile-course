@@ -1,0 +1,16 @@
+Kandidat rilis 1.3.0+22 (commit 42ded7f, kanal internal)
+Working tree bersih: true
+-> flutter pub get
+-> dart format --set-exit-if-changed
+-> flutter analyze --fatal-infos
+-> flutter test --coverage
+-> flutter build appbundle --release
+
+Bukti ditulis ke docs/release-evidence/rc-1.3.0+22-42ded7f.json
+  [LULUS] flutter pub get
+  [LULUS] dart format --set-exit-if-changed
+  [LULUS] flutter analyze --fatal-infos
+  [LULUS] flutter test --coverage
+  [LULUS] flutter build appbundle --release
+  AAB 51476434 bytes
+  SHA-256 95930d4f6edf22fe3955eb14f4d3cee67b5d5a8389f7ca85d0b385ae055b8085

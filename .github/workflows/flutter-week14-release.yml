@@ -107,7 +107,6 @@ jobs:
           path: |
             week14/build/app/outputs/bundle/release/app-release.aab
             week14/docs/release-evidence/*.json
-            week14/docs/release-evidence/*.log
           if-no-files-found: error
           retention-days: 14
 

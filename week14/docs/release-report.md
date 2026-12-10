@@ -29,7 +29,11 @@
 | Signing | Release keystore lokal `android/beta-release.jks` (alias `beta`, RSA 2048, berlaku s.d. 2054), tidak di-commit |
 | Fingerprint sertifikat (SHA-256) | `72:0E:17:BB:1C:B5:59:F5:97:B8:B2:7D:4E:85:9C:A6:BD:D1:97:DC:AF:C2:10:05:A0:23:5B:A3:7D:AA:5C:3D` |
 | Bukti mesin | [`docs/release-evidence/rc-1.3.0+22-42ded7f.json`](release-evidence/rc-1.3.0+22-42ded7f.json) |
-| Log eksekusi | [`docs/release-evidence/rc-run.log`](release-evidence/rc-run.log) |
+| Log eksekusi | [`docs/release-evidence/rc-run.txt`](release-evidence/rc-run.txt) |
+
+Commit `42ded7f` adalah commit saat gate dan AAB dijalankan. Commit dokumentasi
+setelahnya tidak mengubah `lib/`, `pubspec.yaml`, maupun `android/app`, sehingga AAB
+dan hash di atas tetap mewakili kandidat tersebut.
 
 Konfigurasi non-rahasia diinjeksikan melalui `--dart-define`: `APP_ENV=beta`,
 `APP_VERSION=1.3.0+22`, `RELEASE_CHANNEL=internal`, dan `GIT_COMMIT=<commit>`.
@@ -96,6 +100,12 @@ lewat jalur fallback lokal.
   toggle selesai, hapus, pencarian, error state, dialog umpan balik, dan redaksi PII.
 - Integration test end-to-end tersedia di `integration_test/app_test.dart`, tetapi
   **belum dieksekusi** karena tidak ada perangkat/emulator Android pada mesin ini.
+
+> Bukti visual pada laporan ini terdiri dari dua jenis: (a) screenshot UI hasil render
+> widget test dari kode kandidat, dan (b) kartu bertema terminal yang merupakan
+> **rekonstruksi tampilan** dari output perintah aktual. Output mentah tersimpan pada
+> `docs/release-evidence/rc-run.txt` dan JSON bukti. Keduanya bukan tangkapan layar
+> perangkat atau dashboard layanan.
 
 ### 3.2 Yang tidak dapat dilakukan
 

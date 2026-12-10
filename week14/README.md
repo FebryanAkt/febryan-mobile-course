@@ -38,7 +38,11 @@ alternatifnya. Tidak ada dashboard atau distribusi yang dibuat-buat.
 | AAB | 51.476.434 bytes (49,09 MB) |
 | SHA-256 AAB | `95930d4f6edf22fe3955eb14f4d3cee67b5d5a8389f7ca85d0b385ae055b8085` |
 | Bukti mesin | [`rc-1.3.0+22-42ded7f.json`](docs/release-evidence/rc-1.3.0+22-42ded7f.json) |
-| Log gate | [`rc-run.log`](docs/release-evidence/rc-run.log) |
+| Log gate | [`rc-run.txt`](docs/release-evidence/rc-run.txt) |
+
+Commit `42ded7f` adalah commit saat AAB dibangun. Commit setelahnya hanya menambah
+dokumentasi, screenshot, dan bukti; kode aplikasi (`lib/`, `pubspec.yaml`, `android/app`)
+tidak berubah, sehingga artefak tetap sesuai kandidat tersebut.
 
 ---
 
@@ -68,7 +72,7 @@ Artefak yang dihasilkan:
 |---|---|
 | AAB release | `build/app/outputs/bundle/release/app-release.aab` |
 | Bukti gate + hash | `docs/release-evidence/rc-1.3.0+22-42ded7f.json` |
-| Log eksekusi | `docs/release-evidence/rc-run.log` |
+| Log eksekusi | `docs/release-evidence/rc-run.txt` |
 | Laporan rilis | `docs/release-report.md` |
 | Screenshot | `screenshots/` |
 | Workflow CI rilis | `.github/workflows/flutter-week14-release.yml` |
@@ -76,6 +80,13 @@ Artefak yang dihasilkan:
 ---
 
 ## 3. Langkah pengerjaan dan bukti
+
+> **Transparansi bukti visual:** screenshot UI di bawah adalah render widget test
+> dari kode kandidat (`tool/screenshots/app_screenshots_test.dart`), bukan foto
+> perangkat. Screenshot bertema terminal adalah **rekonstruksi tampilan** dari output
+> perintah yang benar-benar dijalankan (log mentah tersedia di
+> `docs/release-evidence/rc-run.txt` dan JSON bukti), bukan tangkapan layar mentah.
+> Tidak ada dashboard layanan yang difabrikasi.
 
 ### Step 0 — Persiapan proyek dan versi beta
 
