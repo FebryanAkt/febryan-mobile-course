@@ -10,6 +10,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:week14_monitoring/pages/task_page.dart';
@@ -47,6 +48,7 @@ Future<void> _pumpApp(
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         useMaterial3: true,
+        platform: TargetPlatform.android,
         fontFamily: 'Roboto',
         colorScheme: ColorScheme.fromSeed(
           seedColor: Colors.deepPurple,
@@ -59,6 +61,19 @@ Future<void> _pumpApp(
   await tester.pumpAndSettle();
 }
 
+/// flutter_test menonaktifkan shadow demi determinisme, sehingga elevasi
+/// digambar sebagai garis hitam tebal. Untuk laporan, shadow asli diaktifkan
+/// sebelum widget di-pump, lalu dikembalikan sebelum test berakhir agar
+/// invariant bawaan test framework tetap valid.
+Future<void> _withRealShadows(Future<void> Function() body) async {
+  debugDisableShadows = false;
+  try {
+    await body();
+  } finally {
+    debugDisableShadows = true;
+  }
+}
+
 void main() {
   setUpAll(() async {
     await _loadFonts();
@@ -69,12 +84,13 @@ void main() {
     tester.view.devicePixelRatio = 2.0;
     addTearDown(tester.view.reset);
 
-    await _pumpApp(tester);
-
-    await expectLater(
-      find.byType(MaterialApp),
-      matchesGoldenFile('../../screenshots/app-home.png'),
-    );
+    await _withRealShadows(() async {
+      await _pumpApp(tester);
+      await expectLater(
+        find.byType(MaterialApp),
+        matchesGoldenFile('../../screenshots/app-home.png'),
+      );
+    });
   });
 
   testWidgets('screenshot beta feedback dialog', (tester) async {
@@ -82,14 +98,16 @@ void main() {
     tester.view.devicePixelRatio = 2.0;
     addTearDown(tester.view.reset);
 
-    await _pumpApp(tester);
-    await tester.tap(find.byKey(const Key('beta-feedback-button')));
-    await tester.pumpAndSettle();
+    await _withRealShadows(() async {
+      await _pumpApp(tester);
+      await tester.tap(find.byKey(const Key('beta-feedback-button')));
+      await tester.pumpAndSettle();
 
-    await expectLater(
-      find.byType(MaterialApp),
-      matchesGoldenFile('../../screenshots/app-beta-feedback.png'),
-    );
+      await expectLater(
+        find.byType(MaterialApp),
+        matchesGoldenFile('../../screenshots/app-beta-feedback.png'),
+      );
+    });
   });
 
   testWidgets('screenshot telemetry debug', (tester) async {
@@ -97,23 +115,25 @@ void main() {
     tester.view.devicePixelRatio = 2.0;
     addTearDown(tester.view.reset);
 
-    final sink = MemoryTelemetrySink();
-    final telemetry = TelemetryService(sinks: [sink]);
+    await _withRealShadows(() async {
+      final sink = MemoryTelemetrySink();
+      final telemetry = TelemetryService(sinks: [sink]);
 
-    await _pumpApp(tester, telemetry: telemetry, memorySink: sink);
-    await tester.tap(find.byKey(const Key('open-telemetry-debug-button')));
-    await tester.pumpAndSettle();
+      await _pumpApp(tester, telemetry: telemetry, memorySink: sink);
+      await tester.tap(find.byKey(const Key('open-telemetry-debug-button')));
+      await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(const Key('send-test-event-button')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('send-non-fatal-button')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('send-redaction-button')));
-    await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('send-test-event-button')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('send-non-fatal-button')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('send-redaction-button')));
+      await tester.pumpAndSettle();
 
-    await expectLater(
-      find.byType(MaterialApp),
-      matchesGoldenFile('../../screenshots/app-telemetry-debug.png'),
-    );
+      await expectLater(
+        find.byType(MaterialApp),
+        matchesGoldenFile('../../screenshots/app-telemetry-debug.png'),
+      );
+    });
   });
 }
